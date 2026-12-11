@@ -4,11 +4,14 @@ import '../../core/constants/app_spacing.dart';
 import '../../core/data/mock_data.dart';
 import '../../core/widgets/loan_tile.dart';
 import '../../core/widgets/stat_card.dart';
+import '../../core/repositories/auth_repository.dart';
+import '../../core/widgets/user_avatar.dart';
 
 /// Головний екран: лічильники, позики, що потребують уваги, найближчі повернення.
-/// Дані hardcoded (див. core/data/mock_data.dart).
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  final VoidCallback onProfileTap;
+  const HomeScreen({super.key, required this.onProfileTap});
+
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +20,7 @@ class HomeScreen extends StatelessWidget {
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {}, // форма нової позики – у наступних роботах
+        onPressed: () {}, 
         icon: const Icon(Icons.add),
         label: const Text('Нова позика'),
       ),
@@ -30,10 +33,10 @@ class HomeScreen extends StatelessWidget {
                 AppSpacing.medium,
                 AppSpacing.medium,
                 AppSpacing.medium,
-                96, // місце під кнопку «Нова позика»
+                96, 
               ),
               children: [
-                const _Header(),
+                _Header(onProfileTap: onProfileTap),
                 const SizedBox(height: AppSpacing.medium),
                 Row(
                   children: [
@@ -96,11 +99,17 @@ class HomeScreen extends StatelessWidget {
 
 /// Вітання, дата, сповіщення та аватар.
 class _Header extends StatelessWidget {
-  const _Header();
+  final VoidCallback onProfileTap;
+
+  const _Header({required this.onProfileTap});
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final user = AuthRepository().currentUser;
+    final name = user?.displayName ?? '';
+    final firstName = name.trim().split(' ').first;
+    final greeting = firstName.isEmpty ? 'Привіт' : 'Привіт, $firstName';
 
     return Row(
       children: [
@@ -108,8 +117,7 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Привіт, ${MockUser.firstName}',
-                  style: textTheme.headlineMedium),
+              Text(greeting, style: textTheme.headlineMedium),
               Text(MockUser.today, style: textTheme.bodyMedium),
             ],
           ),
@@ -118,7 +126,14 @@ class _Header extends StatelessWidget {
           onPressed: () {},
           icon: const Icon(Icons.notifications_none),
         ),
-        const CircleAvatar(child: Text(MockUser.initials)),
+        Tooltip(
+          message: 'Профіль',
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onProfileTap,
+            child: UserAvatar(photoUrl: user?.photoURL, name: name),
+          ),
+        ),
       ],
     );
   }

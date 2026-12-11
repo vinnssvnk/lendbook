@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_spacing.dart';
-import '../../core/navigation/app_navigation.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/form_layout.dart';
 import '../../core/widgets/primary_button.dart';
-import '../home/main_shell.dart';
+import '../../core/repositories/auth_repository.dart';
+import '../../core/utils/validators.dart';
 
-/// Екран реєстрації. Без валідації та запитів до сервера.
+
+
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -16,7 +17,45 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmController = TextEditingController();
+  final _auth = AuthRepository();
   bool _agree = false;
+  bool _loading = false;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _loading = true);
+    try {
+      await _auth.signUp(
+        name: _nameController.text,
+        email: _emailController.text,
+        password: _passwordController.text,
+      );
+      if(!mounted) return;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,37 +65,64 @@ class _RegisterScreenState extends State<RegisterScreen> {
         children: [
           const _PhotoPicker(),
           const SizedBox(height: AppSpacing.large),
-          const AppTextField(label: "Ім'я", icon: Icons.person_outline),
-          const SizedBox(height: AppSpacing.medium),
-          const AppTextField(
-            label: 'Email',
-            icon: Icons.email_outlined,
-            keyboardType: TextInputType.emailAddress,
-          ),
-          const SizedBox(height: AppSpacing.medium),
-          const AppTextField(
-            label: 'Пароль',
-            icon: Icons.lock_outline,
-            isPassword: true,
-          ),
-          const SizedBox(height: AppSpacing.medium),
-          const AppTextField(
-            label: 'Повторіть пароль',
-            icon: Icons.lock_outline,
-            isPassword: true,
+          Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppTextField(
+                  label: "Ім'я",
+                  icon: Icons.person_outline,
+                  controller: _nameController,
+                  validator: Validators.name,
+                  enabled: !_loading,
+                ),
+                const SizedBox(height: AppSpacing.medium),
+                AppTextField(
+                  label: 'Email',
+                  icon: Icons.email_outlined,
+                  keyboardType: TextInputType.emailAddress,
+                  controller: _emailController,
+                  validator: Validators.email,
+                  enabled: !_loading,
+                ),
+                const SizedBox(height: AppSpacing.medium),
+                AppTextField(
+                  label: 'Пароль',
+                  icon: Icons.lock_outline,
+                  isPassword: true,
+                  controller: _passwordController,
+                  validator: Validators.newPassword,
+                  enabled: !_loading,
+                ),
+                const SizedBox(height: AppSpacing.medium),
+                AppTextField(
+                  label: 'Повторіть пароль',
+                  icon: Icons.lock_outline,
+                  isPassword: true,
+                  controller: _confirmController,
+                  validator: (value) => Validators.confirmPassword(
+                    value,
+                    _passwordController.text,
+                  ),
+                  enabled: !_loading,
+                ),
+              ],
+            ),
           ),
           CheckboxListTile(
             value: _agree,
-            onChanged: (value) => setState(() => _agree = value ?? false),
+            onChanged: _loading
+                ? null
+                : (value) => setState(() => _agree = value ?? false),
             controlAffinity: ListTileControlAffinity.leading,
             contentPadding: EdgeInsets.zero,
             title: const Text('Погоджуюся з Умовами використання'),
           ),
           PrimaryButton(
             label: 'Створити акаунт',
-            onPressed: _agree
-                ? () => openScreenAsRoot(context, const MainShell())
-                : null,
+            isLoading: _loading,
+            onPressed: _agree ? _submit : null,
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -74,7 +140,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 }
 
-/// Місце для фото профілю (вибір фото буде реалізовано пізніше).
 class _PhotoPicker extends StatelessWidget {
   const _PhotoPicker();
 

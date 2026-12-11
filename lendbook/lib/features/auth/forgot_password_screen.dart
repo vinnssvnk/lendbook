@@ -1,23 +1,57 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_spacing.dart';
+import '../../core/repositories/auth_repository.dart';
+import '../../core/utils/validators.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/form_layout.dart';
 import '../../core/widgets/primary_button.dart';
 
-/// Екран відновлення пароля. Лист не надсилається – лише показується повідомлення.
-class ForgotPasswordScreen extends StatelessWidget {
+class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
 
-  void _sendLink(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Лист надіслано. Перевірте пошту'),
-        action: SnackBarAction(label: 'OK', onPressed: () {}),
-      ),
-    );
+  @override
+  State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
+}
+
+class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  final _auth = AuthRepository();
+  bool _loading = false;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
   }
 
+
+  Future<void> _sendLink() async{
+    if(!_formKey.currentState!.validate()) return;
+
+    setState(() => _loading = true);
+    try{
+      await _auth.sendPasswordReset(email: _emailController.text);
+      if(!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Якщо акаунт із таким email існує, ми надіслали лист '
+            'із посиланням. Перевірте пошту',
+          ),
+        ),
+      );
+      Navigator.of(context).pop();
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -50,15 +84,22 @@ class ForgotPasswordScreen extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: AppSpacing.large),
-          const AppTextField(
-            label: 'Email',
-            icon: Icons.email_outlined,
-            keyboardType: TextInputType.emailAddress,
+          Form(
+            key: _formKey,
+            child: AppTextField(
+              label: 'Email',
+              icon: Icons.email_outlined,
+              keyboardType: TextInputType.emailAddress,
+              controller: _emailController,
+              validator: Validators.email,
+              enabled: !_loading,
+            ),
           ),
           const SizedBox(height: AppSpacing.medium),
           PrimaryButton(
             label: 'Надіслати посилання',
-            onPressed: () => _sendLink(context),
+            isLoading: _loading,
+            onPressed: _sendLink,
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(),

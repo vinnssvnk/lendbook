@@ -3,9 +3,8 @@ import 'package:flutter/material.dart';
 import '../../core/widgets/placeholder_screen.dart';
 import '../profile/profile_screen.dart';
 import 'home_screen.dart';
+import '../../core/services/analytics_service.dart';
 
-/// Головна оболонка: нижня панель навігації на смартфоні
-/// та навігаційний рейл на широких екранах (планшет, браузер).
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -15,8 +14,8 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _index = 0;
+  static const _profileIndex = 3;
 
-  // (назва, іконка, іконка для вибраної вкладки)
   static const _tabs = <(String, IconData, IconData)>[
     ('Головна', Icons.home_outlined, Icons.home),
     ('Позики', Icons.swap_horiz, Icons.swap_horiz),
@@ -24,14 +23,20 @@ class _MainShellState extends State<MainShell> {
     ('Профіль', Icons.person_outline, Icons.person),
   ];
 
-  static const _pages = <Widget>[
-    HomeScreen(),
+    List<Widget> get _pages => [
+    HomeScreen(onProfileTap: () => _select(_profileIndex)),
     PlaceholderScreen(title: 'Позики'),
     PlaceholderScreen(title: 'Контакти'),
     ProfileScreen(),
   ];
+  static const _screenNames = <String>['home', 'loans', 'contacts', 'profile'];
 
-  void _select(int index) => setState(() => _index = index);
+  void _select(int index) {
+    setState(() => _index = index);
+    AnalyticsService.logScreen(_screenNames[index]);
+  }
+
+
 
   @override
   Widget build(BuildContext context) {

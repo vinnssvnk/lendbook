@@ -1,20 +1,59 @@
 import 'package:flutter/material.dart';
+import 'package:lendbook/core/repositories/auth_repository.dart';
+import 'package:lendbook/core/utils/validators.dart';
 
 import '../../core/constants/app_spacing.dart';
 import '../../core/navigation/app_navigation.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/form_layout.dart';
 import '../../core/widgets/primary_button.dart';
-import '../home/main_shell.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 
-/// Екран входу. Без бізнес-логіки: кнопка «Увійти» одразу відкриває головний екран.
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen>{
+
+  final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _auth = AuthRepository();
+  bool _loading = false;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async{
+    if(!_formKey.currentState!.validate()) return;
+
+    setState(() => _loading = true);
+
+    try{
+      await _auth.signIn(
+        email: _emailController.text,
+        password: _passwordController.text,
+      );
+    } on AuthException catch(e){
+      if(!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)), 
+      );
+    } finally {
+      if(mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context){
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
@@ -49,16 +88,30 @@ class LoginScreen extends StatelessWidget {
             style: theme.textTheme.bodyLarge,
           ),
           const SizedBox(height: AppSpacing.xlarge),
-          const AppTextField(
-            label: 'Email',
-            icon: Icons.email_outlined,
-            keyboardType: TextInputType.emailAddress,
-          ),
-          const SizedBox(height: AppSpacing.medium),
-          const AppTextField(
-            label: 'Пароль',
-            icon: Icons.lock_outline,
-            isPassword: true,
+          Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppTextField(
+                  label: 'Email',
+                  icon: Icons.email_outlined,
+                  keyboardType: TextInputType.emailAddress,
+                  controller: _emailController,
+                  validator: Validators.email,
+                  enabled: !_loading,
+                ),
+                const SizedBox(height: AppSpacing.medium),
+                AppTextField(
+                  label: 'Пароль',
+                  icon: Icons.lock_outline,
+                  isPassword: true,
+                  controller: _passwordController,
+                  validator: Validators.passwordRequired,
+                  enabled: !_loading,
+                ),
+              ],
+            ),
           ),
           Align(
             alignment: Alignment.centerRight,
@@ -69,7 +122,8 @@ class LoginScreen extends StatelessWidget {
           ),
           PrimaryButton(
             label: 'Увійти',
-            onPressed: () => openScreenAsRoot(context, const MainShell()),
+            isLoading: _loading,
+            onPressed: _submit,
           ),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: AppSpacing.medium),
@@ -99,7 +153,7 @@ class LoginScreen extends StatelessWidget {
             textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall,
           ),
-        ],
+        ]
       ),
     );
   }

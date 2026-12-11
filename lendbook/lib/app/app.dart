@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-
-import '../features/auth/login_screen.dart';
+import 'package:lendbook/app/auth_gate.dart';
 import 'app_theme.dart';
+import '../core/services/analytics_service.dart';
 
-/// Кореневий віджет застосунку.
 class LendBookApp extends StatelessWidget {
   const LendBookApp({super.key});
 
@@ -15,7 +14,8 @@ class LendBookApp extends StatelessWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.system,
-      home: const LoginScreen(),
+      navigatorObservers: [AnalyticsService.observer],
+      home: const AuthGate(),
     );
   }
 }

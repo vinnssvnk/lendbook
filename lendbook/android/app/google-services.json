@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "946542232834",
+    "project_id": "lendbook-bbb59",
+    "storage_bucket": "lendbook-bbb59.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:946542232834:android:2136f45f3c72e635d6ee1b",
+        "android_client_info": {
+          "package_name": "com.example.lendbook"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDaB7-mnfQgUwGVhWkBU42mniqKRd7w_mg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

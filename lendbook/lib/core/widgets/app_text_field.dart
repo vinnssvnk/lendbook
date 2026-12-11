@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
-/// Стилізоване поле введення з іконкою; для паролів додає кнопку «показати».
 class AppTextField extends StatefulWidget {
   final String label;
   final IconData icon;
   final bool isPassword;
   final TextInputType? keyboardType;
+  final TextEditingController? controller;
+  final String? Function(String?)? validator;
+  final bool enabled;
 
   const AppTextField({
     super.key,
@@ -13,6 +15,9 @@ class AppTextField extends StatefulWidget {
     required this.icon,
     this.isPassword = false,
     this.keyboardType,
+    this.controller,
+    this.validator,
+    this.enabled = true,
   });
 
   @override
@@ -24,9 +29,13 @@ class _AppTextFieldState extends State<AppTextField> {
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
+    return TextFormField(
+      controller: widget.controller,
+      validator: widget.validator,
+      enabled: widget.enabled,
       obscureText: _obscure,
       keyboardType: widget.keyboardType,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       decoration: InputDecoration(
         labelText: widget.label,
         prefixIcon: Icon(widget.icon),
