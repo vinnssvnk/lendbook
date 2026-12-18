@@ -123,19 +123,7 @@ class LoanDetailsScreen extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.all(AppSpacing.medium),
                 children: [
-                  Container(
-                    height: 168,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: loan.category.color,
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: Icon(
-                      loan.category.icon,
-                      size: 80,
-                      color: Colors.black87,
-                    ),
-                  ),
+                  _LoanHeader(loan: loan),
                   const SizedBox(height: AppSpacing.medium),
                   Text(loan.title, style: theme.textTheme.headlineSmall),
                   const SizedBox(height: AppSpacing.small),
@@ -224,6 +212,43 @@ class LoanDetailsScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+
+class _LoanHeader extends StatelessWidget {
+  final Loan loan;
+
+  const _LoanHeader({required this.loan});
+
+  @override
+  Widget build(BuildContext context) {
+    final iconBox = Container(
+      height: 200,
+      alignment: Alignment.center,
+      color: loan.category.color,
+      child: Icon(loan.category.icon, size: 80, color: Colors.black87),
+    );
+    final url = loan.photoUrl;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: (url == null || url.isEmpty)
+          ? iconBox
+          : Image.network(
+              url,
+              height: 200,
+              width: double.infinity,
+              fit: BoxFit.cover,
+              loadingBuilder: (context, child, progress) => progress == null
+                  ? child
+                  : const SizedBox(
+                      height: 200,
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+              errorBuilder: (context, error, stackTrace) => iconBox,
+            ),
     );
   }
 }

@@ -1,7 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/models/contact.dart';
-import '../../../../core/repositories/contact_repository.dart';
+import '../../../core/models/contact.dart';
+import '../../../core/repositories/contact_repository.dart';
 
 sealed class ContactsEvent {
   const ContactsEvent();
@@ -11,14 +13,22 @@ class ContactsStarted extends ContactsEvent {
   const ContactsStarted();
 }
 
+
+class _ContactsReceived extends ContactsEvent {
+  final List<Contact> contacts;
+  const _ContactsReceived(this.contacts);
+}
+
+
+class _ContactsFailed extends ContactsEvent {
+  final String message;
+  const _ContactsFailed(this.message);
+}
+
+
 class ContactAdded extends ContactsEvent {
   final Contact contact;
   const ContactAdded(this.contact);
-}
-
-class ContactUpdated extends ContactsEvent {
-  final Contact contact;
-  const ContactUpdated(this.contact);
 }
 
 class ContactDeleted extends ContactsEvent {
@@ -86,32 +96,33 @@ class ContactsLoaded extends ContactsState {
   }
 }
 
+
 class ContactsBloc extends Bloc<ContactsEvent, ContactsState> {
   final ContactRepository _repository;
+  StreamSubscription<List<Contact>>? _subscription;
 
   ContactsBloc(this._repository) : super(const ContactsInitial()) {
     on<ContactsStarted>(_onStarted);
+    on<_ContactsReceived>((e, emit) {
+      final s = state;
+      emit(
+        s is ContactsLoaded
+            ? s.copyWith(contacts: e.contacts)
+            : ContactsLoaded(contacts: e.contacts),
+      );
+    });
+    on<_ContactsFailed>((e, emit) => emit(ContactsError(e.message)));
     on<ContactAdded>(
       (e, emit) => _run(
         emit,
         () => _repository.addContact(e.contact),
-        (list) => [...list, e.contact],
-        'Не вдалося зберегти контакт',
-      ),
-    );
-    on<ContactUpdated>(
-      (e, emit) => _run(
-        emit,
-        () => _repository.updateContact(e.contact),
-        (list) => [for (final c in list) c.id == e.contact.id ? e.contact : c],
-        'Не вдалося оновити контакт',
+        'Не вдалося відновити контакт',
       ),
     );
     on<ContactDeleted>(
       (e, emit) => _run(
         emit,
         () => _repository.deleteContact(e.id),
-        (list) => list.where((c) => c.id != e.id).toList(),
         'Не вдалося видалити контакт',
       ),
     );
@@ -126,25 +137,29 @@ class ContactsBloc extends Bloc<ContactsEvent, ContactsState> {
     Emitter<ContactsState> emit,
   ) async {
     emit(const ContactsLoading());
-    try {
-      emit(ContactsLoaded(contacts: await _repository.getContacts()));
-    } catch (_) {
-      emit(const ContactsError('Не вдалося завантажити контакти'));
-    }
+    await _subscription?.cancel();
+    _subscription = _repository.watchContacts().listen(
+          (contacts) => add(_ContactsReceived(contacts)),
+          onError: (_) =>
+              add(const _ContactsFailed('Не вдалося завантажити контакти')),
+        );
   }
 
   Future<void> _run(
     Emitter<ContactsState> emit,
     Future<void> Function() action,
-    List<Contact> Function(List<Contact> current) change,
     String errorMessage,
   ) async {
     try {
       await action();
-      final s = state;
-      if (s is ContactsLoaded) emit(s.copyWith(contacts: change(s.contacts)));
     } catch (_) {
       emit(ContactsError(errorMessage));
     }
+  }
+
+  @override
+  Future<void> close() async {
+    await _subscription?.cancel();
+    return super.close();
   }
 }

@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../contacts/bloc/contacts_bloc.dart';
+import '../loans/bloc/loans_bloc.dart';
 
 import '../profile/profile_screen.dart';
 import 'home_screen.dart';
@@ -35,6 +39,13 @@ class _MainShellState extends State<MainShell> {
     ProfileScreen(),
   ];
   static const _screenNames = <String>['home', 'loans', 'contacts', 'profile'];
+
+  @override
+  void initState() {
+    super.initState();
+    context.read<LoansBloc>().add(const LoansStarted());
+    context.read<ContactsBloc>().add(const ContactsStarted());
+  }
 
   void _select(int index) {
     setState(() => _index = index);

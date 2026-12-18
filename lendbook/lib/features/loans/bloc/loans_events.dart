@@ -24,13 +24,22 @@ sealed class LoansEvent {
 class LoansStarted extends LoansEvent {
   const LoansStarted();
 }
+
+
+class _LoansReceived extends LoansEvent {
+  final List<Loan> loans;
+  const _LoansReceived(this.loans);
+}
+
+
+class _LoansFailed extends LoansEvent {
+  final String message;
+  const _LoansFailed(this.message);
+}
+
 class LoanAdded extends LoansEvent {
   final Loan loan;
   const LoanAdded(this.loan);
-}
-class LoanUpdated extends LoansEvent {
-  final Loan loan;
-  const LoanUpdated(this.loan);
 }
 class LoanDeleted extends LoansEvent {
   final String id;

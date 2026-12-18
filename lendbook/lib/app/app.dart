@@ -8,6 +8,7 @@ import '../core/repositories/auth_repository.dart';
 import '../core/repositories/contact_repository.dart';
 import '../core/repositories/loan_repository.dart';
 import '../core/repositories/settings_repository.dart';
+import '../core/repositories/storage_repository.dart';
 import '../core/services/analytics_service.dart';
 import '../features/auth/bloc/auth_bloc.dart';
 import '../features/contacts/bloc/contacts_bloc.dart';
@@ -30,10 +31,13 @@ class LendBookApp extends StatelessWidget {
           create: (_) => SettingsRepository(preferences),
         ),
         RepositoryProvider<LoanRepository>(
-          create: (_) => MockLoanRepository(),
+          create: (_) => FirestoreLoanRepository(),
         ),
         RepositoryProvider<ContactRepository>(
-          create: (_) => MockContactRepository(),
+          create: (_) => FirestoreContactRepository(),
+        ),
+        RepositoryProvider<StorageRepository>(
+          create: (_) => FirebaseStorageRepository(),
         ),
       ],
       child: MultiBlocProvider(
@@ -52,15 +56,14 @@ class LendBookApp extends StatelessWidget {
             create: (context) =>
                 SettingsCubit(context.read<SettingsRepository>()),
           ),
+          
+          
           BlocProvider(
-            create: (context) =>
-                LoansBloc(context.read<LoanRepository>())
-                  ..add(const LoansStarted()),
+            create: (context) => LoansBloc(context.read<LoanRepository>()),
           ),
           BlocProvider(
             create: (context) =>
-                ContactsBloc(context.read<ContactRepository>())
-                  ..add(const ContactsStarted()),
+                ContactsBloc(context.read<ContactRepository>()),
           ),
         ],
         

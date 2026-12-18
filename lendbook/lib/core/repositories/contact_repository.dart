@@ -1,30 +1,60 @@
-import '../data/mock_data.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
 import '../models/contact.dart';
 
 abstract interface class ContactRepository {
-  Future<List<Contact>> getContacts();
+  Stream<List<Contact>> watchContacts();
   Future<void> addContact(Contact contact);
   Future<void> updateContact(Contact contact);
   Future<void> deleteContact(String id);
 }
 
-class MockContactRepository implements ContactRepository {
-  final List<Contact> _contacts = List.of(seedContacts);
-  @override
-  Future<List<Contact>> getContacts() async {
-    return List.unmodifiable(_contacts);
+class FirestoreContactRepository implements ContactRepository {
+  FirestoreContactRepository({FirebaseFirestore? firestore, FirebaseAuth? auth})
+      : _db = firestore ?? FirebaseFirestore.instance,
+        _auth = auth ?? FirebaseAuth.instance;
+
+  final FirebaseFirestore _db;
+  final FirebaseAuth _auth;
+
+  CollectionReference<Map<String, dynamic>> _contacts(String uid) =>
+      _db.collection('users').doc(uid).collection('contacts');
+
+  String _requireUid() {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) throw StateError('Користувач не увійшов в акаунт');
+    return uid;
   }
+
   @override
-  Future<void> addContact(Contact contact) async {
-    _contacts.add(contact);
+  Stream<List<Contact>> watchContacts() {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return Stream.value(const <Contact>[]);
+
+    return _contacts(uid)
+        .orderBy('name')
+        .snapshots()
+        .map((snapshot) => snapshot.docs.map(Contact.fromFirestore).toList());
   }
+
   @override
-  Future<void> updateContact(Contact contact) async {
-    final i = _contacts.indexWhere((c) => c.id == contact.id);
-    if (i != -1) _contacts[i] = contact;
+  Future<void> addContact(Contact contact) {
+    final collection = _contacts(_requireUid());
+    final doc =
+        contact.id.isEmpty ? collection.doc() : collection.doc(contact.id);
+    return doc.set(contact.toFirestore());
   }
+
   @override
-  Future<void> deleteContact(String id) async {
-    _contacts.removeWhere((c) => c.id == id);
+  Future<void> updateContact(Contact contact) {
+    return _contacts(_requireUid())
+        .doc(contact.id)
+        .update(contact.toFirestore());
+  }
+
+  @override
+  Future<void> deleteContact(String id) {
+    return _contacts(_requireUid()).doc(id).delete();
   }
 }

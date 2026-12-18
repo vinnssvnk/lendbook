@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 class Contact {
   final String id;
   final String name;
@@ -12,6 +14,29 @@ class Contact {
     this.email = '',
     this.note = '',
   });
+
+  
+  factory Contact.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data() ?? const <String, dynamic>{};
+    return Contact(
+      id: doc.id,
+      name: data['name'] as String? ?? '',
+      phone: data['phone'] as String? ?? '',
+      email: data['email'] as String? ?? '',
+      note: data['note'] as String? ?? '',
+    );
+  }
+
+  
+  Map<String, dynamic> toFirestore() {
+    return {
+      'name': name,
+      'phone': phone,
+      'email': email,
+      'note': note,
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+  }
 
   String get initials {
     final parts =

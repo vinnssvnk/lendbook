@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../utils/formatters.dart';
 
@@ -39,6 +40,7 @@ class Loan {
   final DateTime dueDate;
   final ReminderOption reminder;
   final String note;
+  final String? photoUrl;
   final DateTime? returnedAt;
 
   const Loan({
@@ -51,8 +53,49 @@ class Loan {
     required this.dueDate,
     this.reminder = ReminderOption.dayBefore,
     this.note = '',
+    this.photoUrl,
     this.returnedAt,
   });
+
+ 
+ 
+  factory Loan.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data() ?? const <String, dynamic>{};
+    return Loan(
+      id: doc.id,
+      title: data['title'] as String? ?? '',
+      category: LoanCategory.values.asNameMap()[data['category']] ??
+          LoanCategory.other,
+      direction: LoanDirection.values.asNameMap()[data['direction']] ??
+          LoanDirection.lent,
+      contactId: data['contactId'] as String? ?? '',
+      issueDate: (data['issueDate'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      dueDate: (data['dueDate'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      reminder: ReminderOption.values.asNameMap()[data['reminder']] ??
+          ReminderOption.dayBefore,
+      note: data['note'] as String? ?? '',
+      photoUrl: data['photoUrl'] as String?,
+      returnedAt: (data['returnedAt'] as Timestamp?)?.toDate(),
+    );
+  }
+
+  
+
+  Map<String, dynamic> toFirestore() {
+    return {
+      'title': title,
+      'category': category.name,
+      'direction': direction.name,
+      'contactId': contactId,
+      'issueDate': Timestamp.fromDate(issueDate),
+      'dueDate': Timestamp.fromDate(dueDate),
+      'reminder': reminder.name,
+      'note': note,
+      'photoUrl': photoUrl,
+      'returnedAt': returnedAt == null ? null : Timestamp.fromDate(returnedAt!),
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+  }
 
   bool get isReturned => returnedAt != null;
 
@@ -83,6 +126,7 @@ class Loan {
     DateTime? dueDate,
     ReminderOption? reminder,
     String? note,
+    String? photoUrl,
     DateTime? returnedAt,
     bool clearReturnedAt = false,
   }) {
@@ -96,6 +140,7 @@ class Loan {
       dueDate: dueDate ?? this.dueDate,
       reminder: reminder ?? this.reminder,
       note: note ?? this.note,
+      photoUrl: photoUrl ?? this.photoUrl,
       returnedAt: clearReturnedAt ? null : (returnedAt ?? this.returnedAt),
     );
   }
