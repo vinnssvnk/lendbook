@@ -1,48 +1,24 @@
 import 'package:flutter/material.dart';
-import 'package:lendbook/core/repositories/auth_repository.dart';
-import 'package:lendbook/features/auth/login_screen.dart';
-import 'package:lendbook/features/home/main_shell.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-class AuthGate extends StatefulWidget{
+import '../features/auth/bloc/auth_bloc.dart';
+import '../features/auth/login_screen.dart';
+import '../features/home/main_shell.dart';
+
+
+class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 
   @override
-  State<AuthGate> createState() => _AuthGateState();
-}
+  Widget build(BuildContext context) {
+    final status = context.select((AuthBloc bloc) => bloc.state.status);
 
-class _AuthGateState extends State<AuthGate>{
-  final _auth = AuthRepository();
-  late final Stream<User?> _authState = _auth.authStateChange;
-
-  @override
-  Widget build(BuildContext context){
-    return StreamBuilder<User?>(
-      stream: _authState, 
-      builder: (context, snapshot){
-        if(snapshot.connectionState == ConnectionState.waiting){
-          return Scaffold(
-            body: const Center(child: CircularProgressIndicator()),
-          );
-        }
-        if(snapshot.hasError){
-          return Scaffold(
-            body: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  'Не вдалося перевірити стан входу: ${snapshot.error}',
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ),
-          );
-        }
-        if(snapshot.hasData){
-          return const MainShell();
-        }
-        return const LoginScreen();
-      },
-    );
+    return switch (status) {
+      AuthStatus.unknown => const Scaffold(
+          body: Center(child: CircularProgressIndicator()),
+        ),
+      AuthStatus.authenticated => const MainShell(),
+      AuthStatus.unauthenticated => const LoginScreen(),
+    };
   }
 }

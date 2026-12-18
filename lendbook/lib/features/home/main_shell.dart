@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../core/widgets/placeholder_screen.dart';
 import '../profile/profile_screen.dart';
 import 'home_screen.dart';
 import '../../core/services/analytics_service.dart';
+import '../loans/loans_screen.dart';
+import '../contacts/contacts_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -14,6 +15,7 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _index = 0;
+  static const _loansIndex = 1;
   static const _profileIndex = 3;
 
   static const _tabs = <(String, IconData, IconData)>[
@@ -23,10 +25,13 @@ class _MainShellState extends State<MainShell> {
     ('Профіль', Icons.person_outline, Icons.person),
   ];
 
-    List<Widget> get _pages => [
-    HomeScreen(onProfileTap: () => _select(_profileIndex)),
-    PlaceholderScreen(title: 'Позики'),
-    PlaceholderScreen(title: 'Контакти'),
+  List<Widget> get _pages => [
+    HomeScreen(
+      onProfileTap: () => _select(_profileIndex),
+      onLoansTap: () => _select(_loansIndex),
+    ),
+    const LoansScreen(),
+    const ContactsScreen(),
     ProfileScreen(),
   ];
   static const _screenNames = <String>['home', 'loans', 'contacts', 'profile'];
@@ -35,8 +40,6 @@ class _MainShellState extends State<MainShell> {
     setState(() => _index = index);
     AnalyticsService.logScreen(_screenNames[index]);
   }
-
-
 
   @override
   Widget build(BuildContext context) {

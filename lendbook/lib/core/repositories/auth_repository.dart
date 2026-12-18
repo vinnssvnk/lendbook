@@ -15,7 +15,8 @@ class AuthRepository {
 
   User? get currentUser => _auth.currentUser;
   Stream<User?> get authStateChange => _auth.authStateChanges();
-
+  Stream<User?> get userChanges => _auth.userChanges();
+  
   Future<void> signUp({
     required String name,
     required String email,
@@ -65,8 +66,11 @@ class AuthRepository {
     }
     try{
       await user.updateDisplayName(name.trim());
-      if(photoUrl != null && photoUrl.trim().isNotEmpty){
-        await user.updatePhotoURL(photoUrl.trim());
+      if (photoUrl != null) {
+        final trimmedPhotoUrl = photoUrl.trim();
+        await user.updatePhotoURL(
+          trimmedPhotoUrl.isEmpty ? null : trimmedPhotoUrl,
+        );
       }
       await user.reload();
       AnalyticsService.logEvent(

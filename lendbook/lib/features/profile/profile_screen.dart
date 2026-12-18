@@ -2,12 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_spacing.dart';
 import '../../core/navigation/app_navigation.dart';
-import '../../core/repositories/auth_repository.dart';
 import '../../core/widgets/user_avatar.dart';
 import 'change_password_screen.dart';
 import 'edit_profile_screen.dart';
+
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
+
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../auth/bloc/auth_bloc.dart';
+import 'bloc/profile_bloc.dart';
+import '../settings/cubit/settings_cubit.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -17,15 +22,29 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  final _auth = AuthRepository();
-  bool _reminders = true;
 
-  Future<void> _editProfile() async {
-    await openScreen(context, const EditProfileScreen());
-    if (mounted) setState(() {});
+  Future<void> _pickTheme(ThemeMode current) async {
+    final picked = await showDialog<ThemeMode>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: const Text('Тема'),
+        children: [
+          for (final mode in ThemeMode.values)
+            ListTile(
+              leading: Icon(mode == current ? Icons.check : null),
+              title: Text(mode.label),
+              onTap: () => Navigator.of(dialogContext).pop(mode),
+            ),
+        ],
+      ),
+    );
+
+    if (picked != null && mounted) {
+      context.read<SettingsCubit>().setThemeMode(picked);
+    }
   }
-
-   Future<void> _sendTestError() async {
+  
+  Future<void> _sendTestError() async {
     final crashlytics = FirebaseCrashlytics.instance;
     crashlytics.log('Натиснуто кнопку тестової помилки');
     try {
@@ -50,8 +69,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final user = _auth.currentUser;
-    final name = user?.displayName ?? '';
+    final profile = context.watch<ProfileBloc>().state;
+    final settings = context.watch<SettingsCubit>().state;  
+    final name = profile.name;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Профіль')),
@@ -63,7 +83,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               Center(
                 child: UserAvatar(
-                  photoUrl: user?.photoURL,
+                  photoUrl: profile.photoUrl,
                   name: name,
                   radius: 52,
                 ),
@@ -75,14 +95,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 style: theme.textTheme.headlineSmall,
               ),
               Text(
-                user?.email ?? '',
+                profile.email,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium,
               ),
               const SizedBox(height: AppSpacing.medium),
               Center(
                 child: FilledButton.tonalIcon(
-                  onPressed: _editProfile,
+                  onPressed: () => openScreen(context, const EditProfileScreen()),
                   icon: const Icon(Icons.edit_outlined),
                   label: const Text('Редагувати профіль'),
                 ),
@@ -97,20 +117,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
               SwitchListTile(
                 secondary: const Icon(Icons.notifications_none),
                 title: const Text('Нагадування'),
-                value: _reminders,
-                onChanged: (value) => setState(() => _reminders = value),
+                value: settings.remindersEnabled,
+                onChanged: (value) => context
+                    .read<SettingsCubit>()
+                    .setRemindersEnabled(value),
               ),
-              const ListTile(
-                leading: Icon(Icons.dark_mode_outlined),
-                title: Text('Тема'),
-                trailing: Text('Як у системі'),
+              ListTile(
+                leading: const Icon(Icons.dark_mode_outlined),
+                title: const Text('Тема'),
+                trailing: Text(settings.themeMode.label),
+                onTap: () => _pickTheme(settings.themeMode),
               ),
+              
               const ListTile(
                 leading: Icon(Icons.language),
                 title: Text('Мова'),
                 trailing: Text('Українська'),
               ),
-               if (kDebugMode)
+              if (kDebugMode)
                 ListTile(
                   leading: const Icon(Icons.bug_report_outlined),
                   title: const Text('Тестова помилка (Crashlytics)'),
@@ -124,7 +148,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   'Вийти з акаунта',
                   style: TextStyle(color: scheme.error),
                 ),
-                onTap: _auth.signOut,
+                onTap: () => context.read<AuthBloc>().add(const LogoutRequested()),
               ),
             ],
           ),
