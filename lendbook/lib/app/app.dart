@@ -16,6 +16,7 @@ import '../features/loans/bloc/loans_bloc.dart';
 import '../features/profile/bloc/profile_bloc.dart';
 import '../features/settings/cubit/settings_cubit.dart';
 import 'app_theme.dart';
+import '../core/constants/app_environment.dart';
 
 class LendBookApp extends StatelessWidget {
   final SharedPreferences preferences;
@@ -72,7 +73,7 @@ class LendBookApp extends StatelessWidget {
               previous.themeMode != current.themeMode,
           builder: (context, settings) {
             return MaterialApp(
-              title: 'LendBook',
+              title: AppEnvironment.appTitle,
               debugShowCheckedModeBanner: false,
               theme: AppTheme.light,
               darkTheme: AppTheme.dark,
