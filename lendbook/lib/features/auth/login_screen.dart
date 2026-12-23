@@ -11,6 +11,7 @@ import 'auth_feedback_listener.dart';
 import 'bloc/auth_bloc.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';
+import '../../core/constants/app_environment.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -69,7 +70,7 @@ class _LoginScreenState extends State<LoginScreen>{
             ),
             const SizedBox(height: AppSpacing.medium),
             Text(
-              'LendBook',
+              AppEnvironment.appTitle,
               textAlign: TextAlign.center,
               style: theme.textTheme.headlineLarge
                   ?.copyWith(fontWeight: FontWeight.bold),
